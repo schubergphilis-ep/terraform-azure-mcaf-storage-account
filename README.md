@@ -7,14 +7,14 @@ Terraform module that will deploy some infra that could be used for Azure Devops
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4, < 6 |
 | <a name="requirement_time"></a> [time](#requirement\_time) | >= 0.9 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4 |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4, < 6 |
 | <a name="provider_time"></a> [time](#provider\_time) | >= 0.9 |
 
 ## Modules
@@ -35,6 +35,7 @@ No modules.
 | [azurerm_storage_share.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/storage_share) | resource |
 | [azurerm_user_assigned_identity.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/user_assigned_identity) | resource |
 | [time_sleep.cmk_role_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
+| [azurerm_subscription.current](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/subscription) | data source |
 
 ## Inputs
 
@@ -47,6 +48,7 @@ No modules.
 | <a name="input_account_kind"></a> [account\_kind](#input\_account\_kind) | Type of account to create. Valid options are Storage, StorageV2, BlobStorage, FileStorage, BlockBlobStorage, and StorageV2. Defaults to StorageV2. | `string` | `"StorageV2"` | no |
 | <a name="input_account_replication_type"></a> [account\_replication\_type](#input\_account\_replication\_type) | Type of replication to use for this storage account. Valid options are LRS, GRS, RAGRS, ZRS, GZRS, and RA\_GZRS. Defaults to ZRS. | `string` | `"ZRS"` | no |
 | <a name="input_account_tier"></a> [account\_tier](#input\_account\_tier) | Tier to use for this storage account. Valid options are Standard and Premium. Defaults to Standard. | `string` | `"Standard"` | no |
+| <a name="input_allow_storage_data_scanner_private_link_access"></a> [allow\_storage\_data\_scanner\_private\_link\_access](#input\_allow\_storage\_data\_scanner\_private\_link\_access) | Allow the storage data scanner resource access to the storage account | `bool` | `true` | no |
 | <a name="input_allowed_copy_scope"></a> [allowed\_copy\_scope](#input\_allowed\_copy\_scope) | Restrict copy scope for the storage account, valid values are 'Unrestricted', 'AAD' and 'PrivateLink'. Defaults to 'PrivateLink'. Unrestricted matches Azure Default of 'null'. | `string` | `"PrivateLink"` | no |
 | <a name="input_azure_files_authentication"></a> [azure\_files\_authentication](#input\_azure\_files\_authentication) | ---<br/>- `directory_type` - Specifies the directory service used. Possible values are `AADDS`, `AD` and `AADKERB`.<br/>- `active_directory` - A `active_directory` block. Required when `directory_type` is `AD`.<br/>  - `domain_name` - Specifies the primary domain that the AD DNS server is authoritative for.<br/>  - `domain_guid` - Specifies the domain GUID.<br/>  - `domain_sid` - (Optional) Specifies the security identifier (SID). This is required when `directory_type` is set to `AD`.<br/>  - `storage_sid` - (Optional) Specifies the security identifier (SID) for Azure Storage. This is required when `directory_type` is set to `AD`.<br/>  - `forest_name` - (Optional) Specifies the Active Directory forest. This is required when `directory_type` is set to `AD`.<br/>  - `netbios_domain_name` -  (Optional) Specifies the NetBIOS domain name. This is required when `directory_type` is set to `AD`.<br/>- `default_share_level_permission` - (Optional) Specifies the default share level permissions applied to all users. Possible values are `StorageFileDataSmbShareReader`, `StorageFileDataSmbShareContributor`, `StorageFileDataSmbShareElevatedContributor`, or `None`.<br/><br/>---<pre>hcl<br/>  azure_files_authentication = {<br/>    directory_type = "AD"<br/>    active_directory = {<br/>      domain_name         = "<domain-name>"<br/>      domain_guid         = "<domain-guid>"<br/>      domain_sid          = "<domain-sid>"<br/>      storage_sid         = "<storage-sid>"<br/>      forest_name         = "<forest-name>"<br/>      netbios_domain_name = "<netbios-domain-name>"<br/>    }<br/>    default_share_level_permission = "StorageFileDataSmbShareReader"<br/>  }</pre> | <pre>object({<br/>    directory_type = string<br/>    active_directory = object({<br/>      domain_name         = string<br/>      domain_guid         = string<br/>      domain_sid          = optional(string)<br/>      storage_sid         = optional(string)<br/>      forest_name         = optional(string)<br/>      netbios_domain_name = optional(string)<br/>    })<br/>    default_share_level_permission = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_blob_storage_backup"></a> [blob\_storage\_backup](#input\_blob\_storage\_backup) | Blob storage backup policy settings for the storage account. Defaults to null which does not set any blob storage backup policy. | <pre>object({<br/>    name             = optional(string, null)<br/>    backup_vault_id  = optional(string, null)<br/>    backup_policy_id = optional(string, null)<br/>    container_names  = optional(list(string), null) # If the backup policy type is "Vaulted" you need to list each individual container you want to backup<br/>  })</pre> | `null` | no |
