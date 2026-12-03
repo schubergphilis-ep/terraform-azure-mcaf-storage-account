@@ -14,6 +14,14 @@ mock_provider "azurerm" {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/sttestcore"
     }
   }
+
+  # The private_link_access block validates endpoint_tenant_id as a UUID.
+  mock_data "azurerm_subscription" {
+    defaults = {
+      subscription_id = "00000000-0000-0000-0000-000000000000"
+      tenant_id       = "00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
 
 mock_provider "time" {}
