@@ -1,3 +1,5 @@
+data "azurerm_subscription" "current" {}
+
 resource "azurerm_storage_account" "this" {
   #checkov:skip=CKV_AZURE_190:"Ensure that Storage blobs restrict public access" - allow_nested_items_to_be_public defaults to false and is configurable via network_configuration
   #checkov:skip=CKV2_AZURE_47:"Ensure storage account is configured without blob anonymous access" - blob anonymous access disabled by default (allow_nested_items_to_be_public=false)
@@ -114,6 +116,14 @@ resource "azurerm_storage_account" "this" {
     ip_rules                   = var.network_configuration.ip_rules
     virtual_network_subnet_ids = var.network_configuration.virtual_network_subnet_ids
     bypass                     = var.network_configuration.bypass
+
+    dynamic "private_link_access" {
+      for_each = var.allow_storage_data_scanner_private_link_access ? ["storage_data_scanner"] : []
+      content {
+        endpoint_resource_id = "/subscriptions/${data.azurerm_subscription.current.subscription_id}/providers/Microsoft.Security/datascanners/storageDataScanner"
+        endpoint_tenant_id   = data.azurerm_subscription.current.tenant_id
+      }
+    }
   }
 
   # Set inline so the CMK is part of the create request (required by policies that deny storage

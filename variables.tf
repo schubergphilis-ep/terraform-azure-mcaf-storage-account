@@ -40,6 +40,12 @@ variable "access_tier" {
   description = "Access tier for the storage account. Valid options are Hot and Cool. Defaults to Hot."
 }
 
+variable "allow_storage_data_scanner_private_link_access" {
+  type        = bool
+  default     = true
+  description = "Allow the storage data scanner resource access to the storage account"
+}
+
 variable "provisioned_billing_model_version" {
   type        = string
   default     = null
