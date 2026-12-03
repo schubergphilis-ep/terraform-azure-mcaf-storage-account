@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.0](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/compare/v3.3.0...v4.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* Deploy private_link_access for storage data scanner by default ([#23](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/issues/23))
+* `system_assigned_identity_enabled` and the `system_assigned_identity_id` output are removed. `cmk_key` now takes `key_vault_key_id` and `user_assigned_identity_id`, and the module no longer grants the identity access to the key. See UPGRADING.md.
+
+### 🚀 Features
+
+* Deploy private_link_access for storage data scanner by default ([#23](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/issues/23)) ([0c5349e](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/commit/0c5349e2c73b3039ededdb42f973b4fac7e567f2))
+* set the CMK inline and remove system-assigned identity support ([#21](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/issues/21)) ([f0ab238](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/commit/f0ab23847f22fb589a69c0c89aa30ed8e3177dda))
+
 ## [3.3.0](https://github.com/schubergphilis-ep/terraform-azure-mcaf-storage-account/compare/v3.2.0...v3.3.0) (2026-11-16)
 
 
