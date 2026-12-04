@@ -171,6 +171,19 @@ variable "cmk_key" {
   EOT
 }
 
+variable "user_assigned_identity" {
+  type = object({
+    id           = string
+    principal_id = string
+    client_id    = string
+  })
+  default     = null
+  description = <<-EOT
+    An existing user-assigned identity to use for this storage account instead of one created by the module. Leave null to let the module create and manage its own identity.
+    The module still assigns this identity to the storage account and to cmk_key, but does not create it, grant it access to cmk_key, or wait for role propagation. If cmk_key is set, make sure this identity already has 'Key Vault Crypto Service Encryption User' on it before applying.
+  EOT
+}
+
 variable "tags" {
   description = "A map of tags to assign to the resource."
   type        = map(string)

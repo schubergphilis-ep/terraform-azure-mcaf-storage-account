@@ -36,7 +36,7 @@ run "identity_created_without_cmk_by_default" {
   command = plan
 
   assert {
-    condition     = azurerm_user_assigned_identity.this.name == "sttestcore"
+    condition     = azurerm_user_assigned_identity.this[0].name == "sttestcore"
     error_message = "The module should create a user-assigned identity with the same name as the storage account."
   }
 
@@ -58,6 +58,47 @@ run "identity_created_without_cmk_by_default" {
   assert {
     condition     = azurerm_storage_account.this.queue_encryption_key_type == "Service"
     error_message = "queue_encryption_key_type should default to 'Service' when no CMK is configured and enable_cmk_encryption is false."
+  }
+}
+
+run "existing_identity_skips_module_managed_identity_resources" {
+  command = plan
+
+  variables {
+    user_assigned_identity = {
+      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sttestcore"
+      principal_id = "33333333-3333-3333-3333-333333333333"
+      client_id    = "44444444-4444-4444-4444-444444444444"
+    }
+    cmk_key = {
+      resource_versionless_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-rg/providers/Microsoft.KeyVault/vaults/mykeyvault/keys/my-key"
+      versionless_id          = "https://mykeyvault.vault.azure.net/keys/my-key"
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_user_assigned_identity.this) == 0
+    error_message = "The module should not create its own identity when user_assigned_identity is set."
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.cmk) == 0
+    error_message = "The module should not create a role assignment when user_assigned_identity is set."
+  }
+
+  assert {
+    condition     = length(time_sleep.cmk_role_propagation) == 0
+    error_message = "The module should not wait for role propagation when user_assigned_identity is set."
+  }
+
+  assert {
+    condition     = contains(azurerm_storage_account.this.identity[0].identity_ids, "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sttestcore")
+    error_message = "The storage account should use the provided identity."
+  }
+
+  assert {
+    condition     = azurerm_storage_account.this.customer_managed_key[0].user_assigned_identity_id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/sttestcore"
+    error_message = "The CMK should use the provided identity."
   }
 }
 
@@ -110,12 +151,12 @@ run "cmk_applied" {
   }
 
   assert {
-    condition     = azurerm_storage_account.this.customer_managed_key[0].user_assigned_identity_id == azurerm_user_assigned_identity.this.id
+    condition     = azurerm_storage_account.this.customer_managed_key[0].user_assigned_identity_id == azurerm_user_assigned_identity.this[0].id
     error_message = "The CMK should use the module's identity."
   }
 
   assert {
-    condition     = azurerm_role_assignment.cmk[0].principal_id == azurerm_user_assigned_identity.this.principal_id
+    condition     = azurerm_role_assignment.cmk[0].principal_id == azurerm_user_assigned_identity.this[0].principal_id
     error_message = "The key role assignment should be for the module's identity."
   }
 }

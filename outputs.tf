@@ -40,9 +40,9 @@ output "storage_share_ids" {
 
 output "identity" {
   value = {
-    id           = azurerm_user_assigned_identity.this.id
-    principal_id = azurerm_user_assigned_identity.this.principal_id
-    client_id    = azurerm_user_assigned_identity.this.client_id
+    id           = local.identity_id
+    principal_id = local.identity_principal_id
+    client_id    = local.identity_client_id
   }
   description = "The user-assigned identity of the storage account. Use principal_id to grant the storage account access to other resources."
 }
