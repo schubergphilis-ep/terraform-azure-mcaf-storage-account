@@ -1,5 +1,13 @@
 data "azurerm_subscription" "current" {}
 
+locals {
+  # When migrating an existing storage account, its identity and CMK access must already be set up
+  # out of band (see UPGRADING.md), so the module uses that identity instead of creating its own.
+  identity_id           = var.user_assigned_identity != null ? var.user_assigned_identity.id : azurerm_user_assigned_identity.this[0].id
+  identity_principal_id = var.user_assigned_identity != null ? var.user_assigned_identity.principal_id : azurerm_user_assigned_identity.this[0].principal_id
+  identity_client_id    = var.user_assigned_identity != null ? var.user_assigned_identity.client_id : azurerm_user_assigned_identity.this[0].client_id
+}
+
 resource "azurerm_storage_account" "this" {
   #checkov:skip=CKV_AZURE_190:"Ensure that Storage blobs restrict public access" - allow_nested_items_to_be_public defaults to false and is configurable via network_configuration
   #checkov:skip=CKV2_AZURE_47:"Ensure storage account is configured without blob anonymous access" - blob anonymous access disabled by default (allow_nested_items_to_be_public=false)
@@ -52,7 +60,7 @@ resource "azurerm_storage_account" "this" {
   # storage account, so it can be granted access to the CMK before the account is created.
   identity {
     type         = "UserAssigned"
-    identity_ids = [azurerm_user_assigned_identity.this.id]
+    identity_ids = [local.identity_id]
   }
 
   dynamic "immutability_policy" {
@@ -133,7 +141,7 @@ resource "azurerm_storage_account" "this" {
 
     content {
       key_vault_key_id          = customer_managed_key.value.versionless_id
-      user_assigned_identity_id = azurerm_user_assigned_identity.this.id
+      user_assigned_identity_id = local.identity_id
     }
   }
 
@@ -149,7 +157,10 @@ resource "azurerm_storage_account" "this" {
 }
 
 # Represents the storage account (1:1) and has the same name. It is used to access the CMK.
+# Not created when var.user_assigned_identity is set.
 resource "azurerm_user_assigned_identity" "this" {
+  count = var.user_assigned_identity == null ? 1 : 0
+
   name                = var.name
   location            = var.location
   resource_group_name = var.resource_group_name
@@ -158,11 +169,11 @@ resource "azurerm_user_assigned_identity" "this" {
 }
 
 resource "azurerm_role_assignment" "cmk" {
-  count = var.cmk_key != null ? 1 : 0
+  count = var.cmk_key != null && var.user_assigned_identity == null ? 1 : 0
 
   scope                            = var.cmk_key.resource_versionless_id
   role_definition_name             = "Key Vault Crypto Service Encryption User"
-  principal_id                     = azurerm_user_assigned_identity.this.principal_id
+  principal_id                     = local.identity_principal_id
   skip_service_principal_aad_check = false
 
   # When the key or identity changes, grant access on the new one before the storage account
@@ -175,13 +186,20 @@ resource "azurerm_role_assignment" "cmk" {
 # New role assignments can take a while to take effect, and the storage account create or update
 # fails if the identity can't use the key yet.
 resource "time_sleep" "cmk_role_propagation" {
-  count = var.cmk_key != null ? 1 : 0
+  count = var.cmk_key != null && var.user_assigned_identity == null ? 1 : 0
 
   create_duration = "60s"
 
   triggers = {
     role_assignment_id = azurerm_role_assignment.cmk[0].id
   }
+}
+
+# azurerm_user_assigned_identity.this gained a count (0 when var.user_assigned_identity is set),
+# which changed its address from the bare resource to this[0].
+moved {
+  from = azurerm_user_assigned_identity.this
+  to   = azurerm_user_assigned_identity.this[0]
 }
 
 # The CMK is now set inline on the storage account. The standalone resource is dropped from state
