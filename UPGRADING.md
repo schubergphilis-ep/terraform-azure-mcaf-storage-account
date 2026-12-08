@@ -60,7 +60,7 @@ You may be affected if all of these apply:
 - it was applied with the AzureRM provider < 5, and
 - you are on any module version before v4.0.0.
 
-Whether you actually are depends on the key vault URI stored on the account (`keyvaulturi`). Affected accounts have a trailing slash on it (`https://<vault>.vault.azure.net/`). In the Azure portal this surfaces as a **double slash** in the key URI on the account's Encryption page (`https://<vault>.vault.azure.net//keys/<key-name>`), because the portal joins the stored vault URI and the key path. The trailing slash itself only shows in the JSON view of the resource. See [Check whether you are affected](#check-whether-you-are-affected).
+Whether you actually are depends on the key vault URI stored on the account (`keyvaulturi`). Affected accounts have a trailing slash on it (`https://<vault>.vault.azure.net/`). In the Azure portal this surfaces as a **double slash** in the key URI on the account's Encryption page (`https://<vault>.vault.azure.net//keys/<key-name>`), because the portal joins the stored vault URI and the key path. The trailing slash itself only shows in the JSON view of the resource. See [Check whether you are affected, and fix it](#check-whether-you-are-affected-and-fix-it).
 
 #### Cause
 
@@ -71,25 +71,46 @@ Whether you actually are depends on the key vault URI stored on the account (`ke
 
 Only a change to the CMK block makes the provider resend the encryption object. Other updates, such as tags, replay the stored value and succeed.
 
-#### Check whether you are affected
+#### Check whether you are affected, and fix it
 
-Before upgrading, look at the key vault URI stored on the account. Either of these shows it:
+Before upgrading, check the key vault URI stored on the account. If it ends in a slash, rewrite it without the slash, in a change that leaves the identity as it is. You can do both in the Azure portal or with the Azure CLI.
 
-- In the Azure portal, open the storage account's **Encryption** settings. If the key URI has a double slash before `keys` (`https://<vault>.vault.azure.net//keys/<key-name>`), you are affected.
-- With the Azure CLI:
+##### Via the Azure portal
 
-  ```sh
-  az storage account show -n <account> -g <resource-group> --query encryption.keyVaultProperties
-  ```
+**Am I affected?** Open the storage account's **Encryption** settings. If the key URI has a double slash before `keys` (`https://<vault>.vault.azure.net//keys/<key-name>`), you are affected.
 
-  If `keyVaultUri` ends in `/`, the upgrade will fail with this error.
+**How to fix it:**
 
-#### Fix
-
-Rewrite the key vault URI without the trailing slash before you upgrade, in a change that leaves the identity as it is:
-
-1. In the Azure portal, open the storage account's **Encryption** settings and save the customer-managed key again with a single slash in the key URI (`https://<vault>.vault.azure.net/keys/<key-name>`). Keep the same identity.
+1. In the same **Encryption** settings, save the customer-managed key again with a single slash in the key URI (`https://<vault>.vault.azure.net/keys/<key-name>`). Keep the same identity.
 2. Check again that the key URI no longer has a double slash.
+3. Run `terraform apply` for the v4.0.0 upgrade. With the URI already normalised, only the identity changes and the apply succeeds.
+
+##### Via the Azure CLI
+
+**Am I affected?** Show the key vault properties stored on the account:
+
+```sh
+az storage account show -n <account> -g <resource-group> --query encryption.keyVaultProperties
+```
+
+If `keyVaultUri` ends in `/`, you are affected and the upgrade will fail with this error:
+
+```text
+"keyVaultUri": "https://<vault>.vault.azure.net/"
+```
+
+**How to fix it:**
+
+1. Set the key vault URI without the trailing slash. Use the `keyName` from the output above for `<key-name>`. The command only changes the URI: the identity and the key version stay as they are.
+
+   ```sh
+   az storage account update -n <account> -g <resource-group> \
+     --encryption-key-source Microsoft.Keyvault \
+     --encryption-key-vault https://<vault>.vault.azure.net \
+     --encryption-key-name <key-name>
+   ```
+
+2. Run the `az storage account show` command again and check that `keyVaultUri` no longer ends in `/`.
 3. Run `terraform apply` for the v4.0.0 upgrade. With the URI already normalised, only the identity changes and the apply succeeds.
 
 ## Upgrading to v3.0.1
